@@ -13,11 +13,24 @@ import config
 class LocalWhisperSession:
     def __init__(self):
         self._chunks = []
+        self._ctx_prompt = None
         self.last_error = None
 
     def start(self):
         self._chunks = []
+        self._ctx_prompt = None
         self.last_error = None
+
+    def feed_context(self, preceding=None, recent=None):
+        """转写前喂入上下文（光标前文字 + 最近口述）。本地后端把它拼进
+        Whisper 的 initial_prompt，让识别第一步就顺着上文的用词和语种走，
+        同音字、专名、标点风格都更准。云端 Paraformer 无此能力（空实现）。"""
+        bits = []
+        if preceding:
+            bits.append(preceding[-150:])
+        if recent:
+            bits.extend(t[:100] for t in recent[-2:] if t)
+        self._ctx_prompt = "\n".join(bits) or None
 
     def feed(self, pcm_bytes: bytes):
         # 本地后端不流式，先把 16k/16bit/mono PCM 缓存起来
@@ -47,8 +60,11 @@ class LocalWhisperSession:
                 path_or_hf_repo=config.LOCAL_ASR_MODEL,
                 language=config.LOCAL_ASR_LANGUAGE,
             )
-            # 热词偏置：把 VOCAB 拼成 initial_prompt 引导解码
-            prompt = hotwords.whisper_initial_prompt()
+            # 偏置 = 热词(VOCAB) + 本次上下文，一起拼成 initial_prompt 引导解码
+            prompt = hotwords.whisper_initial_prompt() or ""
+            if self._ctx_prompt:
+                prompt = (prompt + "\n" + self._ctx_prompt).strip()
+            self._ctx_prompt = None
             if prompt:
                 kwargs["initial_prompt"] = prompt
             result = mlx_whisper.transcribe(audio, **kwargs)

@@ -8,7 +8,7 @@
 
 **亮点 / Highlights**
 - 🇨🇳 **中文优先** —— 默认用 Paraformer + DeepSeek，国内可达、极便宜。Chinese-first stack that Western tools ignore.
-- 🧠 **上下文感知** —— 读光标前文字，新句自然衔接上文；记住最近口述统一术语；按 app 自动切风格。Context-aware: reads text before the cursor so new dictation flows naturally.
+- 🧠 **上下文感知** —— 读光标前文字 + 识别当前应用，新句自然衔接上文、语气贴合场景；记住最近口述统一术语；本地识别时上下文还会直接偏置 Whisper 解码。Context-aware: reads text before the cursor and knows which app you're in, so new dictation flows naturally.
 - 🔌 **后端可换** —— 云端（便宜）或**全本地离线**（免 key、免联网）。Cloud or fully-local offline backends.
 - 🪶 **菜单栏轻应用**，开机自启，按住 Option 即用。Lightweight menu-bar app with login-at-startup.
 
