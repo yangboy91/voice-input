@@ -1,0 +1,3 @@
+# 开发/测试依赖：在运行依赖之上加 pytest
+-r requirements.txt
+pytest

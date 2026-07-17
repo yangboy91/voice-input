@@ -141,6 +141,19 @@ The `.app` is a **fixed shell** (`bootstrap.py` + bundled deps); the real code l
 | `output.py` | 剪贴板 + 模拟粘贴 / clipboard paste |
 | `config.py` | 全部配置 + SSL 补丁 / all config |
 | `setup.py` / `build.sh` | 打包 / build |
+| `tests/` | 单元测试（全打桩，离线可跑）/ unit tests, fully stubbed |
+
+---
+
+## 测试 / Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest tests
+```
+
+纯单元测试，外部调用（ASR / LLM / 剪贴板）全部打桩，不需要 key、不联网。
+Unit tests only — ASR/LLM/clipboard are all stubbed; no keys or network needed.
 
 ---
 
