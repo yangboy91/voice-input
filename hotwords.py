@@ -28,8 +28,16 @@ def _items():
 
 
 def _hash(items, model):
-    key = model + "|" + "\n".join(sorted(items))
+    # 带上 API key 指纹：换账号后旧的 vocabulary_id 属于上个账号，必须重建
+    key_fp = hashlib.sha1(config.DASHSCOPE_API_KEY.encode("utf-8")).hexdigest()[:8]
+    key = model + "|" + key_fp + "|" + "\n".join(sorted(items))
     return hashlib.sha1(key.encode("utf-8")).hexdigest()[:16]
+
+
+def _lang(word):
+    """热词按词带语种：纯 ASCII（英文专名如 Typeless）按英文注册，否则中文。
+    全写 zh 会让中英混说里的英文词偏置失效。"""
+    return "en" if word.isascii() else "zh"
 
 
 # ---------- 本地 Whisper ----------
@@ -99,7 +107,7 @@ def prepare_async():
                     svc.delete_vocabulary(old)
                 except Exception:
                     pass
-            vocab = [{"text": w, "weight": config.HOTWORD_WEIGHT, "lang": "zh"}
+            vocab = [{"text": w, "weight": config.HOTWORD_WEIGHT, "lang": _lang(w)}
                      for w in items]
             vid = svc.create_vocabulary(
                 target_model=config.ASR_MODEL,

@@ -32,9 +32,11 @@ def _client_and_model():
     return _clients[backend]
 
 
-def polish(raw_text, preceding_text=None, recent=None, style=None, extra_vocab=None):
-    """清洗本次口述。可选上下文（光标前文字、最近口述）会一并喂给模型帮助
-    自然衔接、统一术语——但全部塞进这一次调用，不增加额外往返。"""
+def polish(raw_text, preceding_text=None, recent=None, style=None, extra_vocab=None,
+           app_name=None):
+    """清洗本次口述。可选上下文（正在输入的应用、光标前文字、最近口述）会一并
+    喂给模型，帮它理解语义、自然衔接上文、统一术语、贴合场景——全部塞进这
+    一次调用，不增加额外往返。"""
     raw_text = raw_text.strip()
     if not raw_text:
         return ""
@@ -43,6 +45,9 @@ def polish(raw_text, preceding_text=None, recent=None, style=None, extra_vocab=N
 
     parts = []
     has_ctx = False
+    if app_name:
+        parts.append("【我正在输入的应用（仅供贴合场景语气）】\n" + app_name)
+        has_ctx = True
     if preceding_text:
         parts.append("【光标前已有的文字（仅供理解上下文，绝不要重复或包含它）】\n" + preceding_text)
         has_ctx = True
@@ -56,8 +61,9 @@ def polish(raw_text, preceding_text=None, recent=None, style=None, extra_vocab=N
 
     if has_ctx:
         system += (
-            "\n注意：用户可能附带【光标前已有的文字】和【最近的口述】作为上下文，"
-            "只为帮你自然衔接上文、统一术语；你只需输出对【需要整理的本次口述】的整理结果，"
+            "\n注意：用户可能附带【我正在输入的应用】【光标前已有的文字】和【最近的口述】作为上下文，"
+            "只为帮你理解语义、自然衔接上文、统一术语、让语气贴合当前应用场景；"
+            "你只需输出对【需要整理的本次口述】的整理结果，"
             "让它能顺畅接在光标前文字之后，但绝不要重复或包含任何上下文内容。"
         )
 
@@ -75,5 +81,5 @@ def polish(raw_text, preceding_text=None, recent=None, style=None, extra_vocab=N
         cleaned = resp.choices[0].message.content.strip()
         return cleaned or raw_text
     except Exception as e:
-        print(f"[polish] DeepSeek 清洗失败，回退原始文本: {e}")
+        print(f"[polish] 清洗失败({config.POLISH_BACKEND})，回退原始文本: {e}")
         return raw_text

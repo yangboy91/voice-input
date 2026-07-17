@@ -3,6 +3,7 @@
 全部走本地 macOS API（Accessibility / AppKit），不联网、用完即弃。
 任何读取失败都安静返回 None/空，绝不影响主流程。
 """
+import threading
 import time
 from collections import deque
 
@@ -60,14 +61,18 @@ def read_preceding_text(max_chars: int) -> str | None:
 
 
 # ---------- 前台 app ----------
-def frontmost_app_bundle_id() -> str | None:
+def frontmost_app() -> tuple[str | None, str | None]:
+    """返回 (bundle_id, 应用名称)。名称会喂给清洗模型，让输出语气贴合场景
+    （聊天软件里像聊天、邮件里像邮件）。失败返回 (None, None)。"""
     try:
         from AppKit import NSWorkspace
 
         app = NSWorkspace.sharedWorkspace().frontmostApplication()
-        return app.bundleIdentifier() if app else None
+        if not app:
+            return None, None
+        return app.bundleIdentifier(), app.localizedName()
     except Exception:
-        return None
+        return None, None
 
 
 def app_profile(bundle_id: str | None) -> dict:
@@ -82,11 +87,14 @@ class DictationHistory:
     def __init__(self, size: int, window_sec: int):
         self.window = window_sec
         self._items = deque(maxlen=max(1, size))  # (timestamp, text)
+        self._lock = threading.Lock()  # 两段口述的处理线程可能短暂重叠
 
     def add(self, text: str):
         if text and text.strip():
-            self._items.append((time.time(), text.strip()))
+            with self._lock:
+                self._items.append((time.time(), text.strip()))
 
     def recent(self) -> list[str]:
         now = time.time()
-        return [t for (ts, t) in self._items if now - ts <= self.window]
+        with self._lock:
+            return [t for (ts, t) in self._items if now - ts <= self.window]

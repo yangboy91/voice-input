@@ -40,5 +40,33 @@ PROJECT_DIR = (
 if PROJECT_DIR not in sys.path:
     sys.path.insert(0, PROJECT_DIR)
 
-app_module = importlib.import_module("app")
+try:
+    app_module = importlib.import_module("app")
+except Exception:
+    # 源码是运行时动态加载的，用户改出语法错误时 .app 会无声退出——
+    # 记日志 + 弹窗，免得无从排查。
+    import subprocess
+    import traceback
+
+    msg = traceback.format_exc()
+    log = os.path.expanduser("~/Library/Application Support/voiceinput/boot_error.log")
+    try:
+        os.makedirs(os.path.dirname(log), exist_ok=True)
+        with open(log, "a") as f:
+            f.write(msg + "\n")
+    except Exception:
+        pass
+    last = msg.strip().splitlines()[-1][:200]
+    dialog = f"语音输入启动失败：{last}\n详情见 {log}"
+    dialog = dialog.replace("\\", "\\\\").replace('"', '\\"')
+    try:
+        subprocess.run(
+            ["osascript", "-e",
+             f'display dialog "{dialog}" buttons {{"OK"}} default button 1 with icon stop'],
+            check=False,
+        )
+    except Exception:
+        pass
+    raise
+
 app_module.VoiceInputApp().run()

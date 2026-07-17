@@ -7,6 +7,8 @@
     ...
     text = session.stop()     # 返回最终整段文本
 """
+import threading
+
 import config  # 必须先导入：它在顶部给 ssl 打了 certifi 补丁，要早于 dashscope/aiohttp
 
 import dashscope
@@ -102,15 +104,34 @@ class ParaformerSession:
         except Exception:
             self._collector.running = False
 
-    def stop(self) -> str:
-        if self._recognition is None:
+    def feed_context(self, preceding=None, recent=None):
+        """云端 Paraformer 流式没有逐会话的上下文接口——偏置已在 start 时通过
+        热词表(vocabulary_id)生效。空实现，保持与本地后端一致的接口。"""
+
+    def stop(self, timeout: float = 8.0) -> str:
+        """结束识别并返回最终文本。
+        stop() 内部要等服务端的完结回调，网络卡死时可能一直阻塞（界面卡在
+        ⏳）——起个看门狗：超时就拿目前已收到的文本返回，保证不卡死。"""
+        recognition = self._recognition
+        collector = self._collector
+        if recognition is None or collector is None:
             return ""
-        try:
-            self._recognition.stop()
-        except Exception:
-            pass
-        text = self._collector.full_text().strip()
-        self.last_error = self._collector.error
+        done = threading.Event()
+
+        def _finalize():
+            try:
+                recognition.stop()
+            except Exception:
+                pass
+            finally:
+                done.set()
+
+        threading.Thread(target=_finalize, daemon=True).start()
+        if not done.wait(timeout):
+            collector.error = collector.error or f"识别服务响应超时({timeout:.0f}s)，仅返回已收到部分"
+            print("[ASR] stop 超时，返回当前已识别文本")
+        text = collector.full_text().strip()
+        self.last_error = collector.error
         self._recognition = None
         self._collector = None
         return text
