@@ -88,7 +88,24 @@ POLISH_TIMEOUT = 8                     # 秒；超时就退回原始转写，保
 # 专属词汇表：人名、术语、产品名等。列在这里的词，清洗时会原样保留，
 # 不会被当作同音字"纠正"。例如把同事名字、公司黑话、专有名词加进来。
 VOCAB = [
-    # "张伟", "语忆", "Paraformer", "DeepSeek",
+    # AI 产品 / 公司
+    "Claude Code", "Claude", "Anthropic", "Kimi", "Kimi Code", "Moonshot", "月之暗面",
+    "ChatGPT", "OpenAI", "GPT", "DeepSeek", "Qwen", "通义千问", "Gemini",
+    "Copilot", "Cursor", "Windsurf", "Ollama", "Whisper", "Paraformer", "Typeless",
+    # 开发工具
+    "VS Code", "Xcode", "Docker", "Colima", "Kubernetes", "K8s",
+    "GitHub", "GitLab", "Homebrew", "npm", "pnpm", "Bun", "Yarn",
+    "pip", "Conda", "Terminal", "iTerm", "Zsh",
+    # 语言 / 框架
+    "Python", "TypeScript", "JavaScript", "Rust", "Golang", "Swift", "Kotlin",
+    "React", "Vue", "Next.js", "Node.js", "Vite", "FastAPI",
+    # 技术概念 / 缩写
+    "MCP", "LLM", "Agent", "API", "SDK", "CLI", "IDE", "SaaS",
+    "prompt", "token", "repo", "commit", "PR", "JSON", "YAML", "TOML", "Markdown",
+    "macOS", "iOS", "Vercel", "OAuth", "JWT", "WebSocket",
+    # 个人项目
+    "OpenClaw", "FinoTech", "Agently",
+    # "张伟", "语忆",
 ]
 
 # 清洗风格：菜单栏可切换。key 是菜单里显示的名字，value 是对应的系统提示。
